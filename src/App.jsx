@@ -55,7 +55,14 @@ const UG_CHECKS = [
   { id: "u4", label: "Fiber loop inside chamber — not on ground" },
   { id: "u5", label: "No water ingress / flooding in chamber" },
   { id: "u6", label: "Splice tray properly mounted and closed" },
+  { id: "u7", label: "Spec done as per design / drawing" },
+  { id: "u8", label: "Chamber gap — proper clearance maintained" },
+  { id: "u9", label: "Chamber quality — no cracks, proper finish" },
+  { id: "u10", label: "Joint closure installation — correct and secure" },
+  { id: "u11", label: "Fibre splicing quality — no excess loss, clean joints" },
 ];
+
+const TRENCH_METHODS = ["Open Trench", "HDD", "OT (Other)"];
 
 const getChecks = (type) => {
   if (type === "Aerial") return [...COMMON_CHECKS, ...AERIAL_CHECKS];
@@ -78,7 +85,8 @@ function makeRoute() {
 }
 
 function makePoint() {
-  return { id: uid(), chainage: "", landmark: "", sectionType: "Underground", pointType: "Cable Section", checks: {}, note: "" };
+  return { id: uid(), chainage: "", landmark: "", sectionType: "Underground", pointType: "Cable Section",
+    trenchMethod: "", depth: "", checks: {}, note: "" };
 }
 
 // ─── Status config ────────────────────────────────────────────────────────────
@@ -93,7 +101,7 @@ const S_CFG = {
 // ─── Export ───────────────────────────────────────────────────────────────────
 function exportToXLSX(routes, filename) {
   const headers = ["Sl.No","Route Name","From","To","Distance (km)","District","Inspector","Date","Weather",
-    "Chainage","Landmark/ID","Section","Point Type","Check Item","Status","Issue Notes","General Remarks"];
+    "Chainage","Landmark/ID","Section","Point Type","Trench Method","Depth (m)","Check Item","Status","Issue Notes","General Remarks"];
 
   const rows = [headers];
   routes.forEach((r, ri) => {
@@ -108,12 +116,12 @@ function exportToXLSX(routes, filename) {
         const displayItems = failedItems.length > 0 ? failedItems : items.filter(i => p.checks[i.id]?.status === "pass").slice(0,1);
         if (displayItems.length === 0) {
           const routeInfo = pi === 0 ? [ri+1, r.routeName, r.from, r.to, r.distance, r.district, r.inspector, r.date, r.weather] : ["","","","","","","","",""];
-          rows.push([...routeInfo, p.chainage, p.landmark, p.sectionType, p.pointType, "Not checked","","",p.note||""]);
+          rows.push([...routeInfo, p.chainage, p.landmark, p.sectionType, p.pointType, p.trenchMethod||"", p.depth||"", "Not checked","","",p.note||""]);
         } else {
           displayItems.forEach((item, ii) => {
             const res = p.checks[item.id] || {};
             const routeInfo = pi === 0 && ii === 0 ? [ri+1, r.routeName, r.from, r.to, r.distance, r.district, r.inspector, r.date, r.weather] : ["","","","","","","","",""];
-            const pointInfo = ii === 0 ? [p.chainage, p.landmark, p.sectionType, p.pointType] : ["","","",""];
+            const pointInfo = ii === 0 ? [p.chainage, p.landmark, p.sectionType, p.pointType, p.trenchMethod||"", p.depth||""] : ["","","","","",""];
             rows.push([...routeInfo, ...pointInfo, item.label, res.status?.toUpperCase()||"", res.note||"", ii===0?(p.note||""):""]);
           });
         }
@@ -125,7 +133,7 @@ function exportToXLSX(routes, filename) {
   });
 
   const ws = XLSX.utils.aoa_to_sheet(rows);
-  ws["!cols"] = [6,20,12,12,10,10,12,12,10,10,14,12,14,45,8,40,30].map(w => ({ wch: w }));
+  ws["!cols"] = [6,20,12,12,10,10,12,12,10,10,14,12,14,14,8,45,8,40,30].map(w => ({ wch: w }));
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Route Visits");
   XLSX.writeFile(wb, filename);
@@ -303,6 +311,20 @@ function PointCard({ point, index, onUpdate, onDelete }) {
               onChange={e => onUpdate({ ...point, pointType: e.target.value })}>
               {POINT_TYPES.map(t => <option key={t}>{t}</option>)}
             </select>
+          </div>
+          <div>
+            <label style={lbl}>Trench Method</label>
+            <select style={{ ...inp, fontSize:13 }} value={point.trenchMethod||""}
+              onChange={e => onUpdate({ ...point, trenchMethod: e.target.value })}>
+              <option value="">— Select —</option>
+              {TRENCH_METHODS.map(t => <option key={t}>{t}</option>)}
+            </select>
+          </div>
+          <div>
+            <label style={lbl}>Depth (m)</label>
+            <input style={{ ...inp, fontSize:13 }} placeholder="e.g. 1.2"
+              value={point.depth||""}
+              onChange={e => onUpdate({ ...point, depth: e.target.value })} />
           </div>
         </div>
         {/* Progress */}
@@ -559,7 +581,9 @@ function HistoryScreen({ routes, onReopen, onDelete, onExport }) {
                   <span style={{ fontWeight:700, fontSize:14 }}>{p.chainage||"—"}</span>
                   {p.landmark && <span style={{ fontSize:12, color:"#6b7280" }}>{p.landmark}</span>}
                   <Pill color={typeColor.text} bg={typeColor.bg}>{p.sectionType}</Pill>
-                </div>
+                  <Pill color={typeColor.text} bg={typeColor.bg}>{p.sectionType}</Pill>
+                  {p.trenchMethod && <Pill color="#475569" bg="#f1f5f9">{p.trenchMethod}</Pill>}
+                  {p.depth && <Pill color="#475569" bg="#f1f5f9">⬇ {p.depth}m</Pill>}
                 <div style={{ display:"flex", gap:6 }}>
                   <span style={{ fontSize:11, color:"#16a34a", fontWeight:700 }}>✓{passes.length}</span>
                   {pFails>0 && <Pill color="#991b1b" bg="#fee2e2">✗{pFails}</Pill>}
