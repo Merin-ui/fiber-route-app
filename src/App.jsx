@@ -581,9 +581,9 @@ function HistoryScreen({ routes, onReopen, onDelete, onExport }) {
                   <span style={{ fontWeight:700, fontSize:14 }}>{p.chainage||"—"}</span>
                   {p.landmark && <span style={{ fontSize:12, color:"#6b7280" }}>{p.landmark}</span>}
                   <Pill color={typeColor.text} bg={typeColor.bg}>{p.sectionType}</Pill>
-                  <Pill color={typeColor.text} bg={typeColor.bg}>{p.sectionType}</Pill>
                   {p.trenchMethod && <Pill color="#475569" bg="#f1f5f9">{p.trenchMethod}</Pill>}
                   {p.depth && <Pill color="#475569" bg="#f1f5f9">⬇ {p.depth}m</Pill>}
+                </div>
                 <div style={{ display:"flex", gap:6 }}>
                   <span style={{ fontSize:11, color:"#16a34a", fontWeight:700 }}>✓{passes.length}</span>
                   {pFails>0 && <Pill color="#991b1b" bg="#fee2e2">✗{pFails}</Pill>}
