@@ -79,7 +79,8 @@ const uid = () => Date.now() + Math.floor(Math.random() * 10000);
 function makeRoute() {
   return {
     id: uid(), routeName: "", from: "", to: "", distance: "", district: "",
-    inspector: "", date: new Date().toISOString().split("T")[0], weather: "",
+    inspector: "", date: new Date().toISOString().split("T")[0],
+    startTime: "", endTime: "", weather: "",
     extraFields: [], points: [], createdAt: new Date().toISOString(),
   };
 }
@@ -100,7 +101,7 @@ const S_CFG = {
 
 // ─── Export ───────────────────────────────────────────────────────────────────
 function exportToXLSX(routes, filename) {
-  const headers = ["Sl.No","Route Name","From","To","Distance (km)","District","Inspector","Date","Weather",
+  const headers = ["Sl.No","Route Name","From","To","Distance (km)","District","Inspector","Date","Start Time","End Time","Weather",
     "Chainage","Landmark/ID","Section","Point Type","Trench Method","Depth (m)","Check Item","Status","Issue Notes","General Remarks"];
 
   const rows = [headers];
@@ -115,12 +116,12 @@ function exportToXLSX(routes, filename) {
         const failedItems = items.filter(i => p.checks[i.id]?.status === "fail" || p.checks[i.id]?.status === "flag");
         const displayItems = failedItems.length > 0 ? failedItems : items.filter(i => p.checks[i.id]?.status === "pass").slice(0,1);
         if (displayItems.length === 0) {
-          const routeInfo = pi === 0 ? [ri+1, r.routeName, r.from, r.to, r.distance, r.district, r.inspector, r.date, r.weather] : ["","","","","","","","",""];
+          const routeInfo = pi === 0 ? [ri+1, r.routeName, r.from, r.to, r.distance, r.district, r.inspector, r.date, r.startTime||"", r.endTime||"", r.weather] : ["","","","","","","","","","",""];
           rows.push([...routeInfo, p.chainage, p.landmark, p.sectionType, p.pointType, p.trenchMethod||"", p.depth||"", "Not checked","","",p.note||""]);
         } else {
           displayItems.forEach((item, ii) => {
             const res = p.checks[item.id] || {};
-            const routeInfo = pi === 0 && ii === 0 ? [ri+1, r.routeName, r.from, r.to, r.distance, r.district, r.inspector, r.date, r.weather] : ["","","","","","","","",""];
+            const routeInfo = pi === 0 && ii === 0 ? [ri+1, r.routeName, r.from, r.to, r.distance, r.district, r.inspector, r.date, r.startTime||"", r.endTime||"", r.weather] : ["","","","","","","","","","",""];
             const pointInfo = ii === 0 ? [p.chainage, p.landmark, p.sectionType, p.pointType, p.trenchMethod||"", p.depth||""] : ["","","","","",""];
             rows.push([...routeInfo, ...pointInfo, item.label, res.status?.toUpperCase()||"", res.note||"", ii===0?(p.note||""):""]);
           });
@@ -133,7 +134,7 @@ function exportToXLSX(routes, filename) {
   });
 
   const ws = XLSX.utils.aoa_to_sheet(rows);
-  ws["!cols"] = [6,20,12,12,10,10,12,12,10,10,14,12,14,14,8,45,8,40,30].map(w => ({ wch: w }));
+  ws["!cols"] = [6,20,12,12,10,10,12,12,8,8,10,10,14,12,14,14,8,45,8,40,30].map(w => ({ wch: w }));
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, "Route Visits");
   XLSX.writeFile(wb, filename);
@@ -405,6 +406,16 @@ function RouteForm({ route, onChange }) {
           <input style={inp} type="date" value={route.date||""}
             onChange={e => onChange({ ...route, date: e.target.value })} />
         </div>
+        <div>
+          <label style={lbl}>Start Time</label>
+          <input style={inp} type="time" value={route.startTime||""}
+            onChange={e => onChange({ ...route, startTime: e.target.value })} />
+        </div>
+        <div>
+          <label style={lbl}>End Time</label>
+          <input style={inp} type="time" value={route.endTime||""}
+            onChange={e => onChange({ ...route, endTime: e.target.value })} />
+        </div>
       </div>
       {/* Extra fields */}
       {(route.extraFields||[]).map(f => (
@@ -522,7 +533,9 @@ function HistoryScreen({ routes, onReopen, onDelete, onExport }) {
               <div style={{ fontSize:18, fontWeight:800, color:"#0f172a" }}>{r.routeName||"Unnamed Route"}</div>
               {(r.from||r.to) && <div style={{ fontSize:13, color:"#6b7280", marginTop:3 }}>{r.from} → {r.to}</div>}
               <div style={{ fontSize:12, color:"#94a3b8", marginTop:2 }}>
-                {r.date} {r.district && "· "+r.district} {r.distance && "· "+r.distance+" km"} {r.inspector && "· "+r.inspector}
+                {r.date}
+                {(r.startTime||r.endTime) && " · " + (r.startTime||"") + (r.startTime&&r.endTime?" – ":"") + (r.endTime||"")}
+                {r.district && " · "+r.district} {r.distance && "· "+r.distance+" km"} {r.inspector && "· "+r.inspector}
               </div>
               {r.archivedAt && <div style={{ fontSize:11, color:"#94a3b8", marginTop:2 }}>
                 Saved {new Date(r.archivedAt).toLocaleString()}
@@ -679,7 +692,9 @@ function HistoryScreen({ routes, onReopen, onDelete, onExport }) {
               <div style={{ flex:1 }}>
                 <div style={{ fontSize:15, fontWeight:800, color:"#0f172a" }}>{r.routeName||"Unnamed Route"}</div>
                 <div style={{ fontSize:12, color:"#6b7280", marginTop:3 }}>
-                  {r.date} {r.district&&"· "+r.district}
+                  {r.date}
+                  {(r.startTime||r.endTime) && " · "+(r.startTime||"")+(r.startTime&&r.endTime?" – ":"")+(r.endTime||"")}
+                  {r.district&&" · "+r.district}
                   {(r.from&&r.to)&&" · "+r.from+" → "+r.to}
                   {r.distance&&" · "+r.distance+"km"}
                 </div>
